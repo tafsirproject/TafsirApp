@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>القرآن — Tafsir Ibn Ashur</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#B8942A;--gold-l:#F5E9C0;--gold-d:#7A5F10;
+  --ink:#16110A;--parch:#FBF6EC;--parch2:#F0E8D2;--cream:#FAF5E8;
+  --border:#D4B96A;--tm:#16110A;--ts:#5C4A28;--th:#9B8455;
+  --side:#F5EDD8;--hi:#FFF5CC;--hi2:#C9A84C;
+  --green:#3D8B3D;--green-l:rgba(61,139,61,.07);
+  --r:10px;--r2:8px;--r3:5px;
+}
+body{font-family:'Lora',serif;background:var(--parch);color:var(--tm);min-height:100dvh;overflow:hidden}
+
+/* TOP BAR */
+.topbar{background:var(--ink);padding:0 14px;height:50px;display:flex;align-items:center;
+  justify-content:space-between;position:sticky;top:0;z-index:200;border-bottom:2px solid var(--gold-d)}
+.topbar-title{font-family:'Amiri',serif;font-size:18px;font-weight:700;color:#EDD98A;line-height:1.1}
+.topbar-sub{font-size:10px;color:#8A6A2A;margin-top:1px}
+.topbar-right{font-size:11px;color:#7A5A1A;text-align:right}
+
+/* PROGRESS */
+.prog{background:var(--ink);padding:4px 14px 9px;border-bottom:1px solid #2A1E05}
+.prog-row{display:flex;justify-content:space-between;font-size:10px;color:#8A6A2A;margin-bottom:3px}
+.prog-track{height:4px;background:#2A1E05;border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--gold-d),var(--gold));border-radius:2px;transition:width .4s;min-width:2px}
+
+/* LAYOUT */
+.layout{display:flex;height:calc(100dvh - 73px);overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:248px;background:var(--side);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+@media(max-width:660px){
+  .sidebar{position:fixed;left:-248px;top:73px;height:calc(100dvh - 73px);
+    z-index:150;transition:left .24s ease;box-shadow:3px 0 16px rgba(0,0,0,.18)}
+  .sidebar.open{left:0}
+}
+.side-head{padding:10px 12px;border-bottom:1px solid var(--border);background:var(--parch2);flex-shrink:0}
+.side-head h2{font-family:'Amiri',serif;font-size:14px;color:var(--tm);margin-bottom:6px}
+.side-search{width:100%;padding:5px 9px;border:1px solid var(--border);border-radius:var(--r3);
+  background:var(--cream);font-size:13px;color:var(--tm);outline:none;font-family:'Lora',serif}
+.side-search:focus{border-color:var(--gold)}
+.surah-list{overflow-y:auto;flex:1}
+.s-item{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;
+  border-bottom:1px solid rgba(200,160,60,.1);transition:background .12s}
+.s-item:hover{background:rgba(200,160,60,.1)}
+.s-item.active{background:rgba(200,160,60,.18);border-right:3px solid var(--gold)}
+.s-num{width:22px;height:22px;border-radius:50%;background:var(--parch2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--ts);flex-shrink:0}
+.s-info{flex:1;min-width:0}
+.s-ar{font-family:'Amiri',serif;font-size:15px;color:var(--tm)}
+.s-en{font-size:10px;color:var(--th);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-dot{width:7px;height:7px;border-radius:50%;background:var(--border);flex-shrink:0}
+.s-dot.full{background:var(--green)}.s-dot.part{background:var(--gold)}
+.s-no-tafsir{font-size:9px;color:var(--th);margin-left:2px;opacity:.7}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--parch)}
+.s-header{padding:14px 18px 12px;text-align:center;border-bottom:1px solid var(--border);
+  background:var(--cream);flex-shrink:0}
+.s-title{font-family:'Amiri',serif;font-size:24px;font-weight:700;color:var(--gold-d)}
+.s-detail{font-size:11px;color:var(--ts);margin-top:2px}
+.bismillah{font-family:'Amiri Quran','Amiri',serif;font-size:22px;color:var(--ink);
+  margin-top:9px;line-height:1.9;direction:rtl}
+
+.verses{flex:1;overflow-y:auto;padding:14px 16px}
+
+.v-row{display:flex;gap:10px;padding:11px;border-radius:var(--r2);border:1px solid transparent;
+  transition:background .12s;border-bottom:1px solid rgba(200,160,60,.14);margin-bottom:2px}
+.v-row:hover{background:rgba(200,160,60,.07)}
+.v-row.read{background:var(--green-l)}
+.v-row.active{background:var(--hi);border:1px solid var(--hi2)}
+
+.v-badge{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--gold);
+  display:flex;align-items:center;justify-content:center;font-size:11px;
+  color:var(--gold-d);flex-shrink:0;background:var(--cream);margin-top:3px}
+.v-badge.read{border-color:var(--green);color:var(--green);background:var(--green-l)}
+
+.v-body{flex:1;min-width:0}
+.v-ar{font-family:'Amiri Quran','Amiri',serif;font-size:22px;line-height:2;
+  color:var(--ink);text-align:right;direction:rtl}
+.v-en{font-size:12px;color:var(--ts);line-height:1.65;margin-top:3px;font-style:italic}
+.v-btns{display:flex;gap:5px;margin-top:7px;justify-content:flex-end;flex-wrap:wrap}
+
+.btn-t{font-size:11px;padding:3px 10px;border:1px solid var(--gold);border-radius:var(--r3);
+  background:transparent;color:var(--gold-d);cursor:pointer;font-family:'Amiri',serif;
+  transition:all .12s}
+.btn-t:hover{background:var(--gold);color:#fff}
+.btn-t:disabled{opacity:.35;cursor:default}
+.btn-m{font-size:11px;padding:3px 9px;border:1px solid var(--border);border-radius:var(--r3);
+  background:transparent;color:var(--ts);cursor:pointer;transition:all .12s}
+.btn-m:hover{border-color:var(--green);color:var(--green)}
+.btn-m.on{background:var(--green-l);border-color:var(--green);color:var(--green)}
+
+/* TAFSIR PANEL */
+.tpanel{width:370px;background:var(--cream);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;transition:width .26s}
+.tpanel.hide{width:0;border:none}
+@media(max-width:880px){
+  .tpanel{position:fixed;right:-100%;top:73px;width:100%!important;
+    height:calc(100dvh - 73px);z-index:160;transition:right .26s;
+    box-shadow:-3px 0 16px rgba(0,0,0,.12)}
+  .tpanel.hide{right:-100%!important;width:100%!important}
+  .tpanel.show{right:0}
+}
+.t-head{padding:11px 13px;background:var(--ink);color:#EDD98A;
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.t-head h3{font-family:'Amiri',serif;font-size:15px}
+.t-head p{font-size:10px;color:#8A6A2A;margin-top:1px}
+.t-close{background:none;border:none;color:#8A6A2A;cursor:pointer;font-size:18px;padding:2px 6px;line-height:1}
+.t-close:hover{color:#EDD98A}
+.t-vref{padding:9px 13px;background:var(--parch2);border-bottom:1px solid var(--border);flex-shrink:0}
+.t-vref-lbl{font-size:10px;color:var(--th);margin-bottom:3px}
+.t-vref-ar{font-family:'Amiri Quran','Amiri',serif;font-size:17px;line-height:1.85;
+  color:var(--ink);direction:rtl}
+.t-body{flex:1;overflow-y:auto;padding:14px}
+.t-text{font-family:'Lora',serif;font-size:14px;line-height:1.9;color:var(--tm)}
+.t-text p{margin-bottom:12px}
+.t-text p:last-child{margin-bottom:0}
+.t-empty{padding:40px 14px;text-align:center;color:var(--th)}
+.t-empty-icon{font-size:28px;margin-bottom:8px;opacity:.4}
+.t-empty p{font-size:13px;line-height:1.75}
+.t-notfound{background:#FEF9EC;border:1px solid var(--border);border-radius:var(--r2);
+  padding:13px;font-size:13px;color:var(--ts);line-height:1.75}
+.t-notfound strong{color:var(--gold-d)}
+
+/* MOBILE MENU BTN */
+.menu-btn{display:none;background:none;border:none;color:#EDD98A;cursor:pointer;font-size:20px;padding:4px}
+@media(max-width:660px){.menu-btn{display:block}}
+
+/* OVERLAY */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:140}
+.overlay.on{display:block}
+
+/* SPINNER */
+.spin{width:22px;height:22px;border:2px solid var(--border);border-top-color:var(--gold);
+  border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:10px">
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+    <div><div class="topbar-title">القرآن الكريم</div><div class="topbar-sub">Tafsir Ibn Ashur</div></div>
+  </div>
+  <div class="topbar-right" id="top-count">0 / 6,236 verses</div>
+</div>
+
+<div class="prog">
+  <div class="prog-row"><span>Reading progress</span><span id="prog-pct">0%</span></div>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0"></div></div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+<div class="layout">
+
+  <div class="sidebar" id="sidebar">
+    <div class="side-head">
+      <h2>السور — Surahs</h2>
+      <input class="side-search" type="search" placeholder="Search surah..." id="s-search" oninput="filterSurahs(this.value)">
+    </div>
+    <div class="surah-list" id="s-list"></div>
+  </div>
+
+  <div class="main">
+    <div class="s-header">
+      <div class="s-title" id="s-name">Al-Fatihah — الفاتحة</div>
+      <div class="s-detail" id="s-detail">Surah 1 · Meccan · 7 verses</div>
+      <div class="bismillah" id="bismillah">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
+    </div>
+    <div class="verses" id="verses"><div style="text-align:center;padding:40px;color:var(--th)"><div class="spin"></div>Loading…</div></div>
+  </div>
+
+  <div class="tpanel hide" id="tpanel">
+    <div class="t-head">
+      <div><h3>Tafsir Ibn Ashur</h3><p id="t-ref-sub">Al-Tahrir wal-Tanwir</p></div>
+      <button class="t-close" onclick="closeTafsir()">✕</button>
+    </div>
+    <div class="t-vref" id="t-vref" style="display:none">
+      <div class="t-vref-lbl" id="t-vref-lbl"></div>
+      <div class="t-vref-ar" id="t-vref-ar"></div>
+    </div>
+    <div class="t-body" id="t-body">
+      <div class="t-empty">
+        <div class="t-empty-icon">📖</div>
+        <p>Tap any verse then press <strong>Tafsir</strong> to read Ibn Ashur's full commentary in English.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// SURAH DATA
+// ═══════════════════════════════════════════════
+const SURAHS=[
+  {n:1,ar:"الفاتحة",en:"Al-Fatihah",v:7,r:"Meccan"},
+  {n:2,ar:"البقرة",en:"Al-Baqarah",v:286,r:"Medinan"},
+  {n:3,ar:"آل عمران",en:"Ali 'Imran",v:200,r:"Medinan"},
+  {n:4,ar:"النساء",en:"An-Nisa",v:176,r:"Medinan"},
+  {n:5,ar:"المائدة",en:"Al-Ma'idah",v:120,r:"Medinan"},
+  {n:6,ar:"الأنعام",en:"Al-An'am",v:165,r:"Meccan"},
+  {n:7,ar:"الأعراف",en:"Al-A'raf",v:206,r:"Meccan"},
+  {n:8,ar:"الأنفال",en:"Al-Anfal",v:75,r:"Medinan"},
+  {n:9,ar:"التوبة",en:"At-Tawbah",v:129,r:"Medinan"},
+  {n:10,ar:"يونس",en:"Yunus",v:109,r:"Meccan"},
+  {n:11,ar:"هود",en:"Hud",v:123,r:"Meccan"},
+  {n:12,ar:"يوسف",en:"Yusuf",v:111,r:"Meccan"},
+  {n:13,ar:"الرعد",en:"Ar-Ra'd",v:43,r:"Medinan"},
+  {n:14,ar:"إبراهيم",en:"Ibrahim",v:52,r:"Meccan"},
+  {n:15,ar:"الحجر",en:"Al-Hijr",v:99,r:"Meccan"},
+  {n:16,ar:"النحل",en:"An-Nahl",v:128,r:"Meccan"},
+  {n:17,ar:"الإسراء",en:"Al-Isra",v:111,r:"Meccan"},
+  {n:18,ar:"الكهف",en:"Al-Kahf",v:110,r:"Meccan"},
+  {n:19,ar:"مريم",en:"Maryam",v:98,r:"Meccan"},
+  {n:20,ar:"طه",en:"Ta-Ha",v:135,r:"Meccan"},
+  {n:21,ar:"الأنبياء",en:"Al-Anbiya",v:112,r:"Meccan"},
+  {n:22,ar:"الحج",en:"Al-Hajj",v:78,r:"Medinan"},
+  {n:23,ar:"المؤمنون",en:"Al-Mu'minun",v:118,r:"Meccan"},
+  {n:24,ar:"النور",en:"An-Nur",v:64,r:"Medinan"},
+  {n:25,ar:"الفرقان",en:"Al-Furqan",v:77,r:"Meccan"},
+  {n:26,ar:"الشعراء",en:"Ash-Shu'ara",v:227,r:"Meccan"},
+  {n:27,ar:"النمل",en:"An-Naml",v:93,r:"Meccan"},
+  {n:28,ar:"القصص",en:"Al-Qasas",v:88,r:"Meccan"},
+  {n:29,ar:"العنكبوت",en:"Al-'Ankabut",v:69,r:"Meccan"},
+  {n:30,ar:"الروم",en:"Ar-Rum",v:60,r:"Meccan"},
+  {n:31,ar:"لقمان",en:"Luqman",v:34,r:"Meccan"},
+  {n:32,ar:"السجدة",en:"As-Sajdah",v:30,r:"Meccan"},
+  {n:33,ar:"الأحزاب",en:"Al-Ahzab",v:73,r:"Medinan"},
+  {n:34,ar:"سبأ",en:"Saba",v:54,r:"Meccan"},
+  {n:35,ar:"فاطر",en:"Fatir",v:45,r:"Meccan"},
+  {n:36,ar:"يس",en:"Ya-Sin",v:83,r:"Meccan"},
+  {n:37,ar:"الصافات",en:"As-Saffat",v:182,r:"Meccan"},
+  {n:38,ar:"ص",en:"Sad",v:88,r:"Meccan"},
+  {n:39,ar:"الزمر",en:"Az-Zumar",v:75,r:"Meccan"},
+  {n:40,ar:"غافر",en:"Ghafir",v:85,r:"Meccan"},
+  {n:41,ar:"فصلت",en:"Fussilat",v:54,r:"Meccan"},
+  {n:42,ar:"الشورى",en:"Ash-Shura",v:53,r:"Meccan"},
+  {n:43,ar:"الزخرف",en:"Az-Zukhruf",v:89,r:"Meccan"},
+  {n:44,ar:"الدخان",en:"Ad-Dukhan",v:59,r:"Meccan"},
+  {n:45,ar:"الجاثية",en:"Al-Jathiyah",v:37,r:"Meccan"},
+  {n:46,ar:"الأحقاف",en:"Al-Ahqaf",v:35,r:"Meccan"},
+  {n:47,ar:"محمد",en:"Muhammad",v:38,r:"Medinan"},
+  {n:48,ar:"الفتح",en:"Al-Fath",v:29,r:"Medinan"},
+  {n:49,ar:"الحجرات",en:"Al-Hujurat",v:18,r:"Medinan"},
+  {n:50,ar:"ق",en:"Qaf",v:45,r:"Meccan"},
+  {n:51,ar:"الذاريات",en:"Adh-Dhariyat",v:60,r:"Meccan"},
+  {n:52,ar:"الطور",en:"At-Tur",v:49,r:"Meccan"},
+  {n:53,ar:"النجم",en:"An-Najm",v:62,r:"Meccan"},
+  {n:54,ar:"القمر",en:"Al-Qamar",v:55,r:"Meccan"},
+  {n:55,ar:"الرحمن",en:"Ar-Rahman",v:78,r:"Medinan"},
+  {n:56,ar:"الواقعة",en:"Al-Waqi'ah",v:96,r:"Meccan"},
+  {n:57,ar:"الحديد",en:"Al-Hadid",v:29,r:"Medinan"},
+  {n:58,ar:"المجادلة",en:"Al-Mujadila",v:22,r:"Medinan"},
+  {n:59,ar:"الحشر",en:"Al-Hashr",v:24,r:"Medinan"},
+  {n:60,ar:"الممتحنة",en:"Al-Mumtahanah",v:13,r:"Medinan"},
+  {n:61,ar:"الصف",en:"As-Saf",v:14,r:"Medinan"},
+  {n:62,ar:"الجمعة",en:"Al-Jumu'ah",v:11,r:"Medinan"},
+  {n:63,ar:"المنافقون",en:"Al-Munafiqun",v:11,r:"Medinan"},
+  {n:64,ar:"التغابن",en:"At-Taghabun",v:18,r:"Medinan"},
+  {n:65,ar:"الطلاق",en:"At-Talaq",v:12,r:"Medinan"},
+  {n:66,ar:"التحريم",en:"At-Tahrim",v:12,r:"Medinan"},
+  {n:67,ar:"الملك",en:"Al-Mulk",v:30,r:"Meccan"},
+  {n:68,ar:"القلم",en:"Al-Qalam",v:52,r:"Meccan"},
+  {n:69,ar:"الحاقة",en:"Al-Haqqah",v:52,r:"Meccan"},
+  {n:70,ar:"المعارج",en:"Al-Ma'arij",v:44,r:"Meccan"},
+  {n:71,ar:"نوح",en:"Nuh",v:28,r:"Meccan"},
+  {n:72,ar:"الجن",en:"Al-Jinn",v:28,r:"Meccan"},
+  {n:73,ar:"المزمل",en:"Al-Muzzammil",v:20,r:"Meccan"},
+  {n:74,ar:"المدثر",en:"Al-Muddaththir",v:56,r:"Meccan"},
+  {n:75,ar:"القيامة",en:"Al-Qiyamah",v:40,r:"Meccan"},
+  {n:76,ar:"الإنسان",en:"Al-Insan",v:31,r:"Medinan"},
+  {n:77,ar:"المرسلات",en:"Al-Mursalat",v:50,r:"Meccan"},
+  {n:78,ar:"النبأ",en:"An-Naba",v:40,r:"Meccan"},
+  {n:79,ar:"النازعات",en:"An-Nazi'at",v:46,r:"Meccan"},
+  {n:80,ar:"عبس",en:"'Abasa",v:42,r:"Meccan"},
+  {n:81,ar:"التكوير",en:"At-Takwir",v:29,r:"Meccan"},
+  {n:82,ar:"الانفطار",en:"Al-Infitar",v:19,r:"Meccan"},
+  {n:83,ar:"المطففين",en:"Al-Mutaffifin",v:36,r:"Meccan"},
+  {n:84,ar:"الانشقاق",en:"Al-Inshiqaq",v:25,r:"Meccan"},
+  {n:85,ar:"البروج",en:"Al-Buruj",v:22,r:"Meccan"},
+  {n:86,ar:"الطارق",en:"At-Tariq",v:17,r:"Meccan"},
+  {n:87,ar:"الأعلى",en:"Al-A'la",v:19,r:"Meccan"},
+  {n:88,ar:"الغاشية",en:"Al-Ghashiyah",v:26,r:"Meccan"},
+  {n:89,ar:"الفجر",en:"Al-Fajr",v:30,r:"Meccan"},
+  {n:90,ar:"البلد",en:"Al-Balad",v:20,r:"Meccan"},
+  {n:91,ar:"الشمس",en:"Ash-Shams",v:15,r:"Meccan"},
+  {n:92,ar:"الليل",en:"Al-Layl",v:21,r:"Meccan"},
+  {n:93,ar:"الضحى",en:"Ad-Duha",v:11,r:"Meccan"},
+  {n:94,ar:"الشرح",en:"Ash-Sharh",v:8,r:"Meccan"},
+  {n:95,ar:"التين",en:"At-Tin",v:8,r:"Meccan"},
+  {n:96,ar:"العلق",en:"Al-'Alaq",v:19,r:"Meccan"},
+  {n:97,ar:"القدر",en:"Al-Qadr",v:5,r:"Meccan"},
+  {n:98,ar:"البينة",en:"Al-Bayyinah",v:8,r:"Medinan"},
+  {n:99,ar:"الزلزلة",en:"Az-Zalzalah",v:8,r:"Medinan"},
+  {n:100,ar:"العاديات",en:"Al-'Adiyat",v:11,r:"Meccan"},
+  {n:101,ar:"القارعة",en:"Al-Qari'ah",v:11,r:"Meccan"},
+  {n:102,ar:"التكاثر",en:"At-Takathur",v:8,r:"Meccan"},
+  {n:103,ar:"العصر",en:"Al-'Asr",v:3,r:"Meccan"},
+  {n:104,ar:"الهمزة",en:"Al-Humazah",v:9,r:"Meccan"},
+  {n:105,ar:"الفيل",en:"Al-Fil",v:5,r:"Meccan"},
+  {n:106,ar:"قريش",en:"Quraysh",v:4,r:"Meccan"},
+  {n:107,ar:"الماعون",en:"Al-Ma'un",v:7,r:"Meccan"},
+  {n:108,ar:"الكوثر",en:"Al-Kawthar",v:3,r:"Meccan"},
+  {n:109,ar:"الكافرون",en:"Al-Kafirun",v:6,r:"Meccan"},
+  {n:110,ar:"النصر",en:"An-Nasr",v:3,r:"Medinan"},
+  {n:111,ar:"المسد",en:"Al-Masad",v:5,r:"Meccan"},
+  {n:112,ar:"الإخلاص",en:"Al-Ikhlas",v:4,r:"Meccan"},
+  {n:113,ar:"الفلق",en:"Al-Falaq",v:5,r:"Meccan"},
+  {n:114,ar:"الناس",en:"An-Nas",v:6,r:"Meccan"},
+];
+const TOTAL = 6236;
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let tafsirData = {};      // loaded from tafsir JSON files
+let readVerses = JSON.parse(localStorage.getItem('ibn_ashur_read') || '{}');
+let curSurah = 1;
+let activeKey = null;
+const verseCache = {};
+
+// ═══════════════════════════════════════════════
+// LOAD TAFSIR DATA
+// Try to load tafsir_1.json, tafsir_2.json etc.
+// Falls back to a tafsir_all.json if present
+// ═══════════════════════════════════════════════
+async function loadTafsirData() {
+  // First try tafsir_all.json (single combined file)
+  try {
+    const r = await fetch('tafsir_all.json');
+    if (r.ok) {
+      const d = await r.json();
+      tafsirData = d;
+      console.log('Loaded tafsir_all.json:', Object.keys(d).length, 'entries');
+      return;
+    }
+  } catch(e) {}
+
+  // Otherwise load individual surah files
+  const surahFiles = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,
+    21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,
+    41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,
+    61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,
+    81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,
+    101,102,103,104,105,106,107,108,109,110,111,112,113,114];
+
+  let loaded = 0;
+  for (const n of surahFiles) {
+    try {
+      const r = await fetch(`tafsir_${n}.json`);
+      if (r.ok) {
+        const d = await r.json();
+        // Convert from {"1":"text","2":"text"} to {"1:1":"text","1:2":"text"}
+        for (const [v, text] of Object.entries(d)) {
+          tafsirData[`${n}:${v}`] = text;
+        }
+        loaded++;
+      }
+    } catch(e) {}
+  }
+  console.log('Loaded', loaded, 'surah tafsir files,', Object.keys(tafsirData).length, 'entries total');
+}
+
+// Start loading tafsir data immediately (non-blocking)
+loadTafsirData().then(() => {
+  renderSidebar(SURAHS);
+});
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+renderSidebar(SURAHS);
+loadSurah(1);
+updateProgress();
+
+// ═══════════════════════════════════════════════
+// SIDEBAR
+// ═══════════════════════════════════════════════
+function renderSidebar(list) {
+  document.getElementById('s-list').innerHTML = list.map(s => {
+    const rc = readCount(s.n);
+    const dot = rc === 0 ? '' : rc === s.v ? 'full' : 'part';
+    const hasTafsir = Object.keys(tafsirData).some(k => k.startsWith(s.n + ':'));
+    return `<div class="s-item${s.n===curSurah?' active':''}" id="si-${s.n}" onclick="loadSurah(${s.n});closeSidebar()">
+      <div class="s-num">${s.n}</div>
+      <div class="s-info">
+        <div class="s-ar">${s.ar}${!hasTafsir ? '<span class="s-no-tafsir"> ○</span>' : ''}</div>
+        <div class="s-en">${s.en} · ${s.v}v · ${s.r}</div>
+      </div>
+      <div class="s-dot ${dot}"></div>
+    </div>`;
+  }).join('');
+}
+
+function filterSurahs(q) {
+  const f = q ? SURAHS.filter(s =>
+    s.ar.includes(q) || s.en.toLowerCase().includes(q.toLowerCase()) || String(s.n).includes(q)
+  ) : SURAHS;
+  renderSidebar(f);
+}
+
+function readCount(n) {
+  return Object.keys(readVerses).filter(k => k.startsWith(n + ':')).length;
+}
+
+// ═══════════════════════════════════════════════
+// LOAD SURAH (Arabic + English from API)
+// ═══════════════════════════════════════════════
+async function loadSurah(n) {
+  curSurah = n;
+  const s = SURAHS[n-1];
+  document.querySelectorAll('.s-item').forEach(e => e.classList.remove('active'));
+  const si = document.getElementById('si-' + n);
+  if (si) { si.classList.add('active'); si.scrollIntoView({block:'nearest'}); }
+  document.getElementById('s-name').textContent = s.en + ' — ' + s.ar;
+  document.getElementById('s-detail').textContent = `Surah ${n} · ${s.r} · ${s.v} verses`;
+  document.getElementById('bismillah').style.display = n === 9 ? 'none' : '';
+
+  const vc = document.getElementById('verses');
+  if (verseCache[n]) { renderVerses(verseCache[n].ar, verseCache[n].en, n); return; }
+
+  vc.innerHTML = '<div style="text-align:center;padding:40px;color:var(--th)"><div class="spin"></div>Loading verses…</div>';
+
+  try {
+    const [ar, en] = await Promise.all([
+      fetch(`https://api.alquran.cloud/v1/surah/${n}/quran-uthmani`).then(r => r.json()),
+      fetch(`https://api.alquran.cloud/v1/surah/${n}/en.sahih`).then(r => r.json())
+    ]);
+    verseCache[n] = { ar: ar.data.ayahs, en: en.data.ayahs };
+    renderVerses(ar.data.ayahs, en.data.ayahs, n);
+  } catch(e) {
+    vc.innerHTML = `<div style="padding:18px;font-size:13px;color:#A03020;line-height:1.8">
+      <strong>Could not load verses.</strong><br>
+      Check your internet connection — the Arabic and English verse text requires a network connection.
+      The tafsir works offline once verses are loaded.<br><br>
+      <small>${e}</small></div>`;
+  }
+}
+
+function renderVerses(arA, enA, sn) {
+  document.getElementById('verses').innerHTML = arA.map((av, i) => {
+    const ev = enA[i];
+    const k = `${sn}:${av.numberInSurah}`;
+    const rd = !!readVerses[k];
+    const hasT = !!tafsirData[k];
+    return `<div class="v-row${rd?' read':''}" id="vr-${k}">
+      <div class="v-badge${rd?' read':''}" id="vb-${k}">${av.numberInSurah}</div>
+      <div class="v-body">
+        <div class="v-ar">${av.text}</div>
+        <div class="v-en">${ev ? ev.text : ''}</div>
+        <div class="v-btns">
+          <button class="btn-t" onclick="openTafsir(${sn},${av.numberInSurah})" ${!hasT?'title="Tafsir not yet available for this verse"':''}>
+            التفسير &nbsp;Tafsir
+          </button>
+          <button class="btn-m${rd?' on':''}" id="vm-${k}" onclick="toggleRead('${k}',event)">
+            ${rd ? '✓ Read' : 'Mark read'}
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+// READ TRACKING
+// ═══════════════════════════════════════════════
+function toggleRead(k, e) {
+  e.stopPropagation();
+  readVerses[k] ? delete readVerses[k] : (readVerses[k] = 1);
+  localStorage.setItem('ibn_ashur_read', JSON.stringify(readVerses));
+  const rd = !!readVerses[k];
+  document.getElementById('vr-'+k).classList.toggle('read', rd);
+  document.getElementById('vb-'+k).classList.toggle('read', rd);
+  const btn = document.getElementById('vm-'+k);
+  btn.classList.toggle('on', rd);
+  btn.textContent = rd ? '✓ Read' : 'Mark read';
+  updateProgress();
+  refreshDot(curSurah);
+}
+
+function updateProgress() {
+  const rd = Object.keys(readVerses).length;
+  const pct = (rd / TOTAL * 100).toFixed(1);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('top-count').textContent = `${rd.toLocaleString()} / ${TOTAL.toLocaleString()} verses`;
+}
+
+function refreshDot(n) {
+  const s = SURAHS[n-1], rc = readCount(n);
+  const dot = rc === 0 ? '' : rc === s.v ? 'full' : 'part';
+  const el = document.querySelector(`#si-${n} .s-dot`);
+  if (el) el.className = 's-dot ' + dot;
+}
+
+// ═══════════════════════════════════════════════
+// TAFSIR PANEL
+// ═══════════════════════════════════════════════
+function openTafsir(sn, vn) {
+  const k = `${sn}:${vn}`;
+  const s = SURAHS[sn-1];
+
+  // Highlight row
+  if (activeKey) { const r = document.getElementById('vr-'+activeKey); if (r) r.classList.remove('active'); }
+  activeKey = k;
+  const row = document.getElementById('vr-'+k);
+  if (row) { row.classList.add('active'); row.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+
+  // Open panel
+  const tp = document.getElementById('tpanel');
+  tp.classList.remove('hide');
+  tp.classList.add('show');
+  document.getElementById('overlay').classList.add('on');
+
+  document.getElementById('t-ref-sub').textContent = `${s.en} — ${s.ar} · verse ${vn}`;
+  document.getElementById('t-vref-lbl').textContent = `${s.en} (${sn}:${vn})`;
+
+  const arEl = row ? row.querySelector('.v-ar') : null;
+  document.getElementById('t-vref-ar').textContent = arEl ? arEl.textContent : '';
+  document.getElementById('t-vref').style.display = '';
+
+  const body = document.getElementById('t-body');
+  const entry = tafsirData[k];
+
+  if (!entry) {
+    const hasAny = Object.keys(tafsirData).length > 0;
+    if (hasAny) {
+      body.innerHTML = `<div class="t-notfound">
+        <strong>No tafsir found for ${s.en} ${sn}:${vn}.</strong><br><br>
+        Ibn Ashur sometimes discusses a group of verses together under the first verse's entry.
+        Try opening the tafsir for verse ${Math.max(1, vn-1)} or verse 1 of this surah.<br><br>
+        <em>To add tafsir for this surah: copy the Arabic from shamela.ws/book/9776, paste it into a
+        Word document, translate it in Colab, and save the file as <code>tafsir_${sn}.json</code>
+        in the same folder as index.html.</em>
+      </div>`;
+    } else {
+      body.innerHTML = `<div class="t-notfound">
+        <strong>Tafsir data not loaded.</strong><br><br>
+        No tafsir JSON files were found. Place your translated JSON files
+        (e.g. <code>tafsir_1.json</code>, <code>tafsir_2.json</code>) in the same folder as this HTML file,
+        or combine them all into a single <code>tafsir_all.json</code>.
+      </div>`;
+    }
+    return;
+  }
+
+  const html = entry.split(/\n\n+/).map(p => `<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
+  body.innerHTML = `<div class="t-text">${html}</div>`;
+  body.scrollTop = 0;
+}
+
+function closeTafsir() {
+  document.getElementById('tpanel').classList.add('hide');
+  document.getElementById('tpanel').classList.remove('show');
+  if (!document.getElementById('sidebar').classList.contains('open'))
+    document.getElementById('overlay').classList.remove('on');
+  if (activeKey) { const r = document.getElementById('vr-'+activeKey); if (r) r.classList.remove('active'); activeKey = null; }
+}
+
+// ═══════════════════════════════════════════════
+// MOBILE NAV
+// ═══════════════════════════════════════════════
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('on', sb.classList.contains('open'));
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  if (document.getElementById('tpanel').classList.contains('hide'))
+    document.getElementById('overlay').classList.remove('on');
+}
+function closeAll() { closeSidebar(); closeTafsir(); }
+</script>
+</body>
+</html>
